@@ -1,0 +1,20 @@
+[project]
+name = "data-engineering-solution-architecture"
+version = "0.1.0"
+description = "Reference architecture with Snowflake, AWS, Azure, Databricks, dbt, Kafka, and Fivetran"
+requires-python = ">=3.12"
+dependencies = [
+    "kafka-python==2.0.2",
+    "python-dotenv==1.0.1",
+    "pyyaml==6.0.2",
+    "requests==2.32.3",
+    "snowflake-connector-python==3.12.2",
+]
+
+[project.optional-dependencies]
+dbt = [
+    "dbt-snowflake==1.8.3",
+]
+
+[tool.uv]
+package = false

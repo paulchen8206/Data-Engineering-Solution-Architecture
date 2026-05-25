@@ -1,0 +1,13 @@
+{
+  "topics": [
+    {
+      "name": "orders.events.v1",
+      "partitions": 3,
+      "replication_factor": 1,
+      "config": {
+        "cleanup.policy": "delete",
+        "retention.ms": "604800000"
+      }
+    }
+  ]
+}

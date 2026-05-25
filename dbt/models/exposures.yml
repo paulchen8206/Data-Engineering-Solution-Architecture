@@ -1,0 +1,14 @@
+version: 2
+exposures:
+- name: orders_kpi_dashboard
+  label: Orders KPI Dashboard
+  type: dashboard
+  maturity: medium
+  url: https://bi.example.com/dashboards/orders-kpi
+  description: |
+    Executive dashboard for daily order trends and revenue KPIs.
+  depends_on:
+  - ref('fct_orders')
+  owner:
+    name: Data Platform Team
+    email: data-platform@example.com

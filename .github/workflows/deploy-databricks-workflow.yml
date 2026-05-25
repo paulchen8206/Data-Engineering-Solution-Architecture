@@ -1,0 +1,106 @@
+name: Deploy Databricks Workflow
+
+on:
+  workflow_dispatch:
+    inputs:
+      force_create:
+        description: Create a new job instead of resetting an existing one
+        required: false
+        default: "false"
+  push:
+    branches:
+      - production
+    paths:
+      - databricks/workflows/medallion_job.json
+      - databricks/notebooks/**
+      - .github/workflows/deploy-databricks-workflow.yml
+
+jobs:
+  deploy-workflow:
+    runs-on: ubuntu-latest
+    env:
+      DATABRICKS_HOST: ${{ secrets.DATABRICKS_HOST }}
+      DATABRICKS_TOKEN: ${{ secrets.DATABRICKS_TOKEN }}
+      DATABRICKS_WORKFLOW_JOB_ID: ${{ secrets.DATABRICKS_WORKFLOW_JOB_ID }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup uv
+        uses: astral-sh/setup-uv@v4
+
+      - name: Install Python
+        run: uv python install 3.12
+
+      - name: Validate required secrets
+        run: |
+          if [ -z "${DATABRICKS_HOST}" ] || [ -z "${DATABRICKS_TOKEN}" ]; then
+            echo "DATABRICKS_HOST and DATABRICKS_TOKEN are required."
+            exit 1
+          fi
+
+      - name: Prepare workflow payload
+        run: |
+          uv run python - << 'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          src = Path("databricks/workflows/medallion_job.json")
+          data = json.loads(src.read_text())
+
+          repo_name = os.environ.get("GITHUB_REPOSITORY", "owner/repo")
+
+          for task in data.get("tasks", []):
+              notebook_task = task.get("notebook_task")
+              if notebook_task and "notebook_path" in notebook_task:
+                  notebook_task["notebook_path"] = notebook_task["notebook_path"].replace("<repo>", repo_name)
+
+          Path("workflow_payload.json").write_text(json.dumps(data))
+          PY
+
+      - name: Create or reset Databricks job
+        env:
+          FORCE_CREATE: ${{ github.event.inputs.force_create || 'false' }}
+        run: |
+          uv run python - << 'PY'
+          import json
+          import os
+          import sys
+          import urllib.request
+
+          host = os.environ["DATABRICKS_HOST"].rstrip("/")
+          token = os.environ["DATABRICKS_TOKEN"]
+          force_create = os.environ.get("FORCE_CREATE", "false").lower() == "true"
+          existing_job_id = os.environ.get("DATABRICKS_WORKFLOW_JOB_ID", "").strip()
+
+          payload = json.loads(open("workflow_payload.json", "r", encoding="utf-8").read())
+
+          def request(path, body):
+              req = urllib.request.Request(
+                  f"{host}{path}",
+                  data=json.dumps(body).encode("utf-8"),
+                  headers={
+                      "Authorization": f"Bearer {token}",
+                      "Content-Type": "application/json",
+                  },
+                  method="POST",
+              )
+              with urllib.request.urlopen(req) as resp:
+                  return json.loads(resp.read().decode("utf-8") or "{}")
+
+          if existing_job_id and not force_create:
+              request("/api/2.1/jobs/reset", {
+                  "job_id": int(existing_job_id),
+                  "new_settings": payload,
+              })
+              print(f"Updated Databricks job_id={existing_job_id}")
+          else:
+              out = request("/api/2.1/jobs/create", payload)
+              new_job_id = out.get("job_id")
+              print(f"Created Databricks job_id={new_job_id}")
+              if new_job_id is None:
+                  print("Failed to create Databricks job.", file=sys.stderr)
+                  sys.exit(1)
+          PY

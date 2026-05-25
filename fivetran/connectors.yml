@@ -1,0 +1,26 @@
+version: 1
+
+# Declarative template for connectors and destinations.
+# Adjust connector IDs, schemas, and tables based on your sources.
+
+connectors:
+  - name: salesforce_to_snowflake
+    service: salesforce
+    destination: snowflake
+    destination_schema: RAW_SALESFORCE
+    sync_frequency_minutes: 15
+    enabled: true
+
+  - name: postgres_to_snowflake
+    service: postgres_rds
+    destination: snowflake
+    destination_schema: RAW_POSTGRES
+    sync_frequency_minutes: 5
+    enabled: true
+
+destinations:
+  - name: snowflake_analytics
+    type: snowflake
+    database: ANALYTICS
+    warehouse: COMPUTE_WH
+    role: SYSADMIN

@@ -1,0 +1,14 @@
+snowflake_analytics:
+  target: dev
+  outputs:
+    dev:
+      type: snowflake
+      account: "<your-account>"
+      user: "<your-user>"
+      password: "<your-password>"
+      role: SYSADMIN
+      database: ANALYTICS
+      warehouse: COMPUTE_WH
+      schema: STAGING
+      threads: 4
+      client_session_keep_alive: false

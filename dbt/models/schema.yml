@@ -1,0 +1,23 @@
+version: 2
+models:
+- name: stg_orders
+  description: Standardized order events from raw ingestion tables.
+  columns:
+  - name: order_id
+    tests:
+    - not_null
+  - name: customer_id
+    tests:
+    - not_null
+  - name: event_ts
+    tests:
+    - not_null
+- name: fct_orders
+  description: Daily order metrics for analytics consumption.
+  columns:
+  - name: order_date
+    tests:
+    - not_null
+  - name: order_count
+    tests:
+    - not_null

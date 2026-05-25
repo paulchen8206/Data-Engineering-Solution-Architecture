@@ -1,0 +1,14 @@
+pipeline:
+  name: kafka-databricks-snowflake-medallion
+  environment: dev
+  kafka:
+    producer_script: kafka/scripts/producer.py
+  databricks:
+    job_id_env: DATABRICKS_JOB_ID
+    poll_interval_seconds: 15
+  snowflake:
+    load_sql_env: SNOWFLAKE_LOAD_SQL
+    default_load_sql: "call ANALYTICS.PUBLIC.SP_LOAD_GOLD_TO_SNOWFLAKE();"
+  dbt:
+    project_dir: dbt
+    profiles_dir: ~/.dbt
